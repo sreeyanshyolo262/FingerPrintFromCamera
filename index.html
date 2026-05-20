@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Biometrik Systems — Fingerprint Authentication</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #faf9f7;
+    --surface: #ffffff;
+    --surface2: #f3f1ed;
+    --border: #e0dcd6;
+    --border-bright: #d4cfc7;
+    --accent: #2d7d4e;
+    --accent2: #2d7d4e;
+    --accent3: #d94a5c;
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --text-dim: #9a9a9a;
+    --success: #2d7d4e;
+    --danger: #d94a5c;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 20px; height: 20px; color: var(--accent); }
+  .logo-name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .logo-name span { color: var(--accent); }
+  .status-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .status-dot.online { background: var(--success); box-shadow: none; }
+
+  main {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 0;
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 2rem;
+    gap: 2rem;
+  }
+
+  /* Sidebar nav */
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .nav-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    padding: 0 12px;
+    margin-bottom: 8px;
+    margin-top: 16px;
+  }
+  .nav-label:first-child { margin-top: 0; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active {
+    background: var(--surface2);
+    color: var(--accent);
+    border-color: var(--border);
+  }
+  .nav-item.active .nav-dot { background: var(--accent); }
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    margin-left: auto;
+  }
+  .nav-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    margin-left: auto;
+  }
+
+  /* Content area */
+  .content { min-width: 0; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header {
+    margin-bottom: 1.5rem;
+  }
+  .page-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .page-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 11px;
+    font-family: var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.06em;
+  }
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-family: var(--sans);
+    font-weight: 500;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 1rem;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+    background: var(--surface2);
+  }
+  .upload-zone:hover { border-color: var(--accent); background: var(--surface); }
+  .upload-zone.has-file { border-style: solid; border-color: var(--accent); background: var(--surface); }
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .upload-icon {
+    width: 40px; height: 40px;
+    margin: 0 auto 10px;
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+  }
+  .upload-text { font-size: 13px; color: var(--text-muted); }
+  .upload-hint { font-size: 11px; font-family: var(--mono); color: var(--text-dim); margin-top: 4px; }
+  .upload-filename {
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--accent2);
+    margin-top: 8px;
+    display: none;
+  }
+  .preview-img {
+    max-width: 100px;
+    max-height: 100px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    margin-top: 10px;
+    display: none;
+  }
+
+  /* Webcam styles */
+  .webcam-container {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    background: var(--surface2);
+    position: relative;
+  }
+  .webcam-video {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    display: block;
+  }
+  .webcam-canvas {
+    display: none;
+  }
+  .webcam-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-camera {
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .webcam-status {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    font-family: var(--mono);
+  }
+  .webcam-status.ready { color: var(--success); }
+  .webcam-status.error { color: var(--danger); }
+
+  /* Buttons */
+  .btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: 0.02em;
+    margin-top: 1rem;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface2); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-accent:hover:not(:disabled) { opacity: 0.88; background: var(--accent); }
+  .btn-verify {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--accent);
+  }
+  .btn-verify:hover:not(:disabled) { background: var(--surface2); border-color: var(--accent); }
+
+  /* Result panels */
+  .result {
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-top: 1rem;
+    display: none;
+    border: 1px solid;
+  }
+  .result.show { display: block; }
+  .result.success { background: #f0f7f3; border-color: var(--success); }
+  .result.error { background: #faf0f3; border-color: var(--danger); }
+  .result.match { background: #f0f7f3; border-color: var(--success); }
+  .result.nomatch { background: #faf0f3; border-color: var(--danger); }
+  .result-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .result.success .result-title,
+  .result.match .result-title { color: var(--success); }
+  .result.error .result-title,
+  .result.nomatch .result-title { color: var(--danger); }
+  .result-body { font-size: 13px; color: var(--text-muted); font-family: var(--mono); }
+
+  /* Score bar */
+  .score-section { margin-top: 12px; }
+  .score-row { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); color: var(--text-muted); margin-bottom: 5px; }
+  .score-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease-out; }
+  .score-fill.good { background: var(--success); }
+  .score-fill.bad { background: var(--danger); }
+
+  /* All results table */
+  .results-table { margin-top: 12px; }
+  .results-table-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  .results-table-row:last-child { border-bottom: none; }
+  .rt-name { color: var(--text); font-weight: 500; }
+  .rt-score { color: var(--text-muted); }
+  .rt-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-weight: 500;
+  }
+  .rt-badge.match { background: rgba(79,240,176,0.12); color: var(--success); }
+  .rt-badge.nomatch { background: rgba(255,107,157,0.10); color: var(--danger); }
+
+  /* Database page */
+  .subject-grid { display: flex; flex-direction: column; gap: 8px; }
+  .subject-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: border-color 0.15s;
+  }
+  .subject-card:hover { border-color: var(--accent); }
+  .subject-info {}
+  .subject-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .subject-meta { font-size: 11px; font-family: var(--mono); color: var(--text-muted); }
+  .subject-id { font-size: 10px; font-family: var(--mono); color: var(--text-dim); margin-top: 1px; }
+  .del-btn {
+    width: 32px; height: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  .del-btn:hover { border-color: var(--danger); color: var(--danger); background: #faf0f3; }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .empty-state svg { margin-bottom: 12px; opacity: 0.3; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .stat-label { font-size: 10px; font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.success { color: var(--success); }
+
+  /* Loading spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .page.active { animation: fadeIn 0.2s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 20 20" fill="none" stroke="#7c6fff" stroke-width="1.5">
+        <ellipse cx="10" cy="10" rx="3" ry="3"/>
+        <path d="M10 4a6 6 0 0 1 6 6" stroke-linecap="round"/>
+        <path d="M10 2a8 8 0 0 1 8 8" stroke-linecap="round"/>
+        <path d="M10 7a3 3 0 0 0-3 3" stroke-linecap="round"/>
+        <path d="M10 2a8 8 0 0 0-8 8" stroke-linecap="round"/>
+        <path d="M4 10a6 6 0 0 0 6 6" stroke-linecap="round"/>
+        <path d="M10 18a8 8 0 0 0 8-8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="logo-name">Biometrik<span>Systems</span></span>
+  </div>
+  <div class="status-pill">
+    <span class="status-dot" id="status-dot"></span>
+    <span id="status-text">connecting...</span>
+  </div>
+</header>
+
+<main>
+  <nav>
+    <div class="nav-label">System</div>
+    <div class="nav-item active" onclick="goTo('enroll', this)">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="8" cy="5" r="3"/><path d="M2 14a6 6 0 0 1 12 0"/>
+        <path d="M12 3l1.5 1.5L16 2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Enroll
+      <span class="nav-dot"></span>
+    </div>
+    <div class="nav-item" onclick="goTo('verify', this)">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="6" cy="6" r="4"/><path d="M10 10l4 4" stroke-linecap="round"/>
+      </svg>
+      Verify
+      <span class="nav-dot"></span>
+    </div>
+    <div class="nav-label">Data</div>
+    <div class="nav-item" onclick="goTo('database', this)" id="nav-db">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <ellipse cx="8" cy="4" rx="6" ry="2"/>
+        <path d="M2 4v4c0 1.1 2.7 2 6 2s6-.9 6-2V4"/>
+        <path d="M2 8v4c0 1.1 2.7 2 6 2s6-.9 6-2V8"/>
+      </svg>
+      Database
+      <span class="nav-count" id="db-count">0</span>
+    </div>
+  </nav>
+
+  <div class="content">
+
+    <!-- ENROLL PAGE -->
+    <div class="page active" id="page-enroll">
+      <div class="page-header">
+        <div class="page-title">Enroll subject</div>
+        <div class="page-sub">extract + store fingerprint template</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Subject details</div>
+        <label>NAME OR ID</label>
+        <input type="text" id="enroll-name" placeholder="e.g. Subject 101" oninput="checkEnrollReady()" />
+        <label>CAPTURE FINGERPRINT</label>
+        <div class="webcam-container" id="enroll-zone">
+          <video id="enroll-video" class="webcam-video" autoplay playsinline></video>
+          <canvas id="enroll-canvas" class="webcam-canvas"></canvas>
+          <div class="webcam-controls">
+            <button class="btn btn-camera" onclick="startEnrollWebcam()">Start Camera</button>
+            <button class="btn btn-camera" onclick="captureEnrollFrame()">Capture</button>
+          </div>
+          <div class="webcam-status" id="enroll-status">Ready to use webcam</div>
+        </div>
+        <div class="upload-filename" id="enroll-filename" style="margin-top: 10px;"></div>
+      </div>
+
+      <button class="btn btn-accent" id="enroll-btn" onclick="doEnroll()" disabled>
+        Enroll fingerprint
+      </button>
+
+      <div class="result" id="enroll-result">
+        <div class="result-title" id="enroll-result-title"></div>
+        <div class="result-body" id="enroll-result-body"></div>
+      </div>
+    </div>
+
+    <!-- VERIFY PAGE -->
+    <div class="page" id="page-verify">
+      <div class="page-header">
+        <div class="page-title">Verify fingerprint</div>
+        <div class="page-sub">1:N search across all enrolled subjects</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Capture & Verify</div>
+        <label>CAPTURE FINGERPRINT TO VERIFY</label>
+        <div class="webcam-container" id="verify-zone">
+          <video id="verify-video" class="webcam-video" autoplay playsinline></video>
+          <canvas id="verify-canvas" class="webcam-canvas"></canvas>
+          <div class="webcam-controls">
+            <button class="btn btn-camera" onclick="startVerifyWebcam()">Start Camera</button>
+            <button class="btn btn-camera" onclick="captureVerifyFrame()">Capture</button>
+          </div>
+          <div class="webcam-status" id="verify-status">Ready to use webcam</div>
+        </div>
+        <div class="upload-filename" id="verify-filename" style="margin-top: 10px;"></div>
+      </div>
+
+      <button class="btn btn-verify" id="verify-btn" onclick="doVerify()" disabled>
+        Search database
+      </button>
+
+      <div class="result" id="verify-result">
+        <div class="result-title" id="verify-result-title"></div>
+        <div class="result-body" id="verify-result-body"></div>
+        <div class="score-section" id="score-section" style="display:none">
+          <div class="score-row">
+            <span>similarity score</span>
+            <span id="score-value">—</span>
+          </div>
+          <div class="score-track">
+            <div class="score-fill" id="score-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="results-table" id="all-results"></div>
+      </div>
+    </div>
+
+    <!-- DATABASE PAGE -->
+    <div class="page" id="page-database">
+      <div class="page-header">
+        <div class="page-title">Database</div>
+        <div class="page-sub">enrolled subjects and their templates</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total enrolled</div>
+          <div class="stat-value accent" id="stat-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg minutiae</div>
+          <div class="stat-value" id="stat-avg">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Backend</div>
+          <div class="stat-value success" style="font-size:14px;padding-top:4px;" id="stat-backend">Flask</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Subjects</div>
+        <div id="subject-list"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const API = 'http://localhost:5000/api';
+let enrollFile = null, verifyFile = null;
+let enrollStream = null, verifyStream = null;
+let enrollCaptured = false, verifyCaptured = false;
+
+// ── Nav ─────────────────────────────────────────────────────────────────────
+function goTo(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  el.classList.add('active');
+  if (page === 'database') loadDatabase();
+}
+
+// ── Health check ─────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch(API + '/health');
+    const d = await r.json();
+    document.getElementById('status-dot').className = 'status-dot online';
+    document.getElementById('status-text').textContent = 'server online · ' + d.enrolled + ' enrolled';
+    document.getElementById('db-count').textContent = d.enrolled;
+  } catch {
+    document.getElementById('status-dot').className = 'status-dot';
+    document.getElementById('status-text').textContent = 'server offline';
+  }
+}
+setInterval(checkHealth, 5000);
+checkHealth();
+
+// ── Webcam handling ─────────────────────────────────────────────────────────────
+async function startEnrollWebcam() {
+  try {
+    if (enrollStream) return;
+    enrollStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    document.getElementById('enroll-video').srcObject = enrollStream;
+    document.getElementById('enroll-status').textContent = 'Camera active - position your finger';
+    document.getElementById('enroll-status').className = 'webcam-status ready';
+  } catch (err) {
+    document.getElementById('enroll-status').textContent = 'Camera access denied';
+    document.getElementById('enroll-status').className = 'webcam-status error';
+  }
+}
+
+async function captureEnrollFrame() {
+  const video = document.getElementById('enroll-video');
+  if (!video || !video.srcObject) {
+    document.getElementById('enroll-status').textContent = 'Start camera first';
+    return;
+  }
+  const canvas = document.getElementById('enroll-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  canvas.toBlob(blob => {
+    enrollFile = new File([blob], 'enroll-capture.png', { type: 'image/png' });
+    enrollCaptured = true;
+    document.getElementById('enroll-filename').textContent = '✓ Fingerprint captured';
+    document.getElementById('enroll-filename').className = 'upload-filename';
+    document.getElementById('enroll-filename').style.display = 'block';
+    checkEnrollReady();
+    if (enrollStream) {
+      enrollStream.getTracks().forEach(t => t.stop());
+      enrollStream = null;
+      document.getElementById('enroll-video').srcObject = null;
+    }
+  }, 'image/png');
+}
+
+async function startVerifyWebcam() {
+  try {
+    if (verifyStream) return;
+    verifyStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    document.getElementById('verify-video').srcObject = verifyStream;
+    document.getElementById('verify-status').textContent = 'Camera active - position your finger';
+    document.getElementById('verify-status').className = 'webcam-status ready';
+  } catch (err) {
+    document.getElementById('verify-status').textContent = 'Camera access denied';
+    document.getElementById('verify-status').className = 'webcam-status error';
+  }
+}
+
+async function captureVerifyFrame() {
+  const video = document.getElementById('verify-video');
+  if (!video || !video.srcObject) {
+    document.getElementById('verify-status').textContent = 'Start camera first';
+    return;
+  }
+  const canvas = document.getElementById('verify-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  canvas.toBlob(blob => {
+    verifyFile = new File([blob], 'verify-capture.png', { type: 'image/png' });
+    verifyCaptured = true;
+    document.getElementById('verify-filename').textContent = '✓ Fingerprint captured';
+    document.getElementById('verify-filename').className = 'upload-filename';
+    document.getElementById('verify-filename').style.display = 'block';
+    document.getElementById('verify-btn').disabled = false;
+    if (verifyStream) {
+      verifyStream.getTracks().forEach(t => t.stop());
+      verifyStream = null;
+      document.getElementById('verify-video').srcObject = null;
+    }
+  }, 'image/png');
+}
+
+function checkEnrollReady() {
+  const name = document.getElementById('enroll-name').value.trim();
+  document.getElementById('enroll-btn').disabled = !(name && enrollFile && enrollCaptured);
+}
+
+// ── Enroll ─────────────────────────────────────────────────────────────────
+async function doEnroll() {
+  const name = document.getElementById('enroll-name').value.trim();
+  const btn = document.getElementById('enroll-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Processing...';
+
+  const form = new FormData();
+  form.append('name', name);
+  form.append('image', enrollFile);
+
+  try {
+    const r = await fetch(API + '/enroll', { method: 'POST', body: form });
+    const d = await r.json();
+    const el = document.getElementById('enroll-result');
+    el.className = 'result show ' + (d.success ? 'success' : 'error');
+    document.getElementById('enroll-result-title').textContent = d.success ? '✓ Enrolled successfully' : '✗ Enrollment failed';
+    document.getElementById('enroll-result-body').textContent = d.success
+      ? `${name} · ${d.minutiae_count} minutiae extracted · ID: ${d.id}`
+      : d.error;
+    if (d.success) {
+      document.getElementById('enroll-name').value = '';
+      enrollFile = null;
+      enrollCaptured = false;
+      document.getElementById('enroll-filename').style.display = 'none';
+      document.getElementById('enroll-status').textContent = 'Ready to use webcam';
+      document.getElementById('enroll-status').className = 'webcam-status';
+      document.getElementById('enroll-video').srcObject = null;
+      checkHealth();
+    }
+  } catch {
+    showResult('enroll', false, 'Cannot reach server', 'Make sure Flask backend is running: python app.py');
+  }
+
+  btn.innerHTML = 'Enroll fingerprint';
+  btn.disabled = false;
+}
+
+// ── Verify ─────────────────────────────────────────────────────────────────
+async function doVerify() {
+  const btn = document.getElementById('verify-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Matching...';
+
+  const form = new FormData();
+  form.append('image', verifyFile);
+
+  try {
+    const r = await fetch(API + '/verify', { method: 'POST', body: form });
+    const d = await r.json();
+    const el = document.getElementById('verify-result');
+
+    if (d.error) {
+      el.className = 'result show error';
+      document.getElementById('verify-result-title').textContent = '✗ Error';
+      document.getElementById('verify-result-body').textContent = d.error;
+      document.getElementById('score-section').style.display = 'none';
+      document.getElementById('all-results').innerHTML = '';
+    } else {
+      el.className = 'result show ' + (d.match ? 'match' : 'nomatch');
+      document.getElementById('verify-result-title').textContent = d.match
+        ? `✓ Match found: ${d.best_match.name}`
+        : '✗ No match found';
+      document.getElementById('verify-result-body').textContent = d.match
+        ? `Score: ${d.score.toFixed(2)} · Probe minutiae: ${d.probe_minutiae}`
+        : `Best score: ${d.score.toFixed(2)} — below threshold of ${d.threshold}`;
+
+      document.getElementById('score-section').style.display = 'block';
+      document.getElementById('score-value').textContent = d.score.toFixed(2);
+      const pct = Math.min(100, (d.score / 50) * 100).toFixed(1);
+      const fill = document.getElementById('score-fill');
+      fill.style.width = pct + '%';
+      fill.className = 'score-fill ' + (d.match ? 'good' : 'bad');
+
+      if (d.all_results && d.all_results.length > 1) {
+        document.getElementById('all-results').innerHTML =
+          '<div style="font-size:11px;font-family:var(--mono);color:var(--text-muted);margin:12px 0 6px;">All candidates</div>' +
+          d.all_results.map(r =>
+            `<div class="results-table-row">
+              <span class="rt-name">${r.name}</span>
+              <span class="rt-score">${r.score.toFixed(2)}</span>
+              <span class="rt-badge ${r.match ? 'match' : 'nomatch'}">${r.match ? 'match' : 'no match'}</span>
+            </div>`
+          ).join('');
+      } else {
+        document.getElementById('all-results').innerHTML = '';
+      }
+    }
+  } catch {
+    const el = document.getElementById('verify-result');
+    el.className = 'result show error';
+    document.getElementById('verify-result-title').textContent = '✗ Cannot reach server';
+    document.getElementById('verify-result-body').textContent = 'Make sure Flask backend is running: python app.py';
+    document.getElementById('score-section').style.display = 'none';
+  }
+
+  btn.innerHTML = 'Search database';
+  btn.disabled = false;
+}
+
+// ── Database ─────────────────────────────────────────────────────────────────
+async function loadDatabase() {
+  try {
+    const r = await fetch(API + '/subjects');
+    const subjects = await r.json();
+    document.getElementById('stat-total').textContent = subjects.length;
+    document.getElementById('db-count').textContent = subjects.length;
+
+    if (subjects.length > 0) {
+      const avg = subjects.reduce((s, x) => s + x.minutiae_count, 0) / subjects.length;
+      document.getElementById('stat-avg').textContent = avg.toFixed(0);
+    } else {
+      document.getElementById('stat-avg').textContent = '—';
+    }
+
+    const list = document.getElementById('subject-list');
+    if (subjects.length === 0) {
+      list.innerHTML = '<div class="empty-state"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="20" cy="10" rx="14" ry="5"/><path d="M6 10v8c0 2.8 6.3 5 14 5s14-2.2 14-5v-8"/><path d="M6 18v8c0 2.8 6.3 5 14 5s14-2.2 14-5v-8"/></svg>No subjects enrolled yet</div>';
+      return;
+    }
+
+    list.innerHTML = '<div class="subject-grid">' + subjects.map(s => `
+      <div class="subject-card" id="card-${s.id}">
+        <div class="subject-info">
+          <div class="subject-name">${s.name}</div>
+          <div class="subject-meta">${s.minutiae_count} minutiae · enrolled ${new Date(s.enrolled_at * 1000).toLocaleString()}</div>
+          <div class="subject-id">id: ${s.id}</div>
+        </div>
+        <button class="del-btn" onclick="deleteSubject('${s.id}')" title="Delete">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M2 3h10M5 3V2h4v1M3 3l1 9h6l1-9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    `).join('') + '</div>';
+  } catch {
+    document.getElementById('subject-list').innerHTML = '<div class="empty-state">Cannot reach server</div>';
+  }
+}
+
+async function deleteSubject(id) {
+  if (!confirm('Delete this subject?')) return;
+  await fetch(API + '/subjects/' + id, { method: 'DELETE' });
+  loadDatabase();
+  checkHealth();
+}
+</script>
+</body>
+</html>
